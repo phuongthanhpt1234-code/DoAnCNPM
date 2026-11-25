@@ -1,8 +1,7 @@
-
-
 Ứng dụng bản đồ và thuyết minh ẩm thực Hội An đa ngôn ngữ (Việt, Anh, Trung, Hàn, Nhật).
 
-# công nghệ sử dụng
+# Công nghệ sử dụng
+
 - **Frontend:** React Native (Expo), TypeScript
 - **Backend:** Node.js, Express, TypeScript
 - **Cơ sở dữ liệu:** PostgreSQL
@@ -52,5 +51,6 @@ và kết nối điện thoại cùng mạng Wi-Fi với máy tính. Trên đi�
 `localhost` trỏ về chính điện thoại.
 
 # link triển khai
+
 - Giao diện người dùng (Web): https://doancnpm-beta.vercel.app/?lang=vi
 - Trang quản trị (Admin): https://doancnpm-backend.onrender.com/
