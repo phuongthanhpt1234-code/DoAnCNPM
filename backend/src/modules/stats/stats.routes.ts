@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { pool } from '../../config/db';
-import { ah } from '../../middlewares/error';
-import { requireAdminAuth } from '../../middlewares/auth';
-import { getPresenceSummary } from '../presence/presence.routes';
 import { runtimeStore } from '../../data/runtimeStore';
+import { requireAdminAuth } from '../../middlewares/auth';
+import { ah } from '../../middlewares/error';
+import { getPresenceSummary } from '../presence/presence.routes';
 
 const r = Router();
 
@@ -17,12 +17,24 @@ r.get('/', requireAdminAuth, ah(async (_req, res) => {
         (SELECT count(*) FROM favorites)::int AS favorites,
         (SELECT count(*) FROM check_ins)::int AS check_ins,
         (SELECT count(DISTINCT device_id) FROM check_ins)::int AS devices`),
-      pool.query(`SELECT to_char(d::date, 'YYYY-MM-DD') AS day, count(c.id)::int AS n
-        FROM generate_series(CURRENT_DATE - INTERVAL '6 days', CURRENT_DATE, interval '1 day') d
-        LEFT JOIN check_ins c ON c.created_at >= CURRENT_DATE - INTERVAL '6 days'
-                              AND c.created_at < CURRENT_DATE + INTERVAL '1 day'
-                              AND c.created_at::date = d::date
-        GROUP BY d ORDER BY d`),
+      pool.query(`
+  SELECT
+    to_char(h AT TIME ZONE 'Asia/Ho_Chi_Minh',
+            'YYYY-MM-DD HH24:MI') AS day,
+    count(c.id)::int AS n
+  FROM generate_series(
+    date_trunc('hour', now(), 'Asia/Ho_Chi_Minh')
+      - INTERVAL '6 hours',
+    date_trunc('hour', now(), 'Asia/Ho_Chi_Minh'),
+    INTERVAL '1 hour'
+  ) h
+  LEFT JOIN check_ins c
+    ON c.created_at >= h
+    AND c.created_at < h + INTERVAL '1 hour'
+    AND c.created_at <= now()
+  GROUP BY h
+  ORDER BY h
+`),
       pool.query(`SELECT d.id, d.name, 0 AS price_vnd,
         count(f.dish_id)::int AS favorites,
         (SELECT count(*) FROM check_ins ci WHERE ci.dish_id = d.id)::int AS check_ins
