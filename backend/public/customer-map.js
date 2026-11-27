@@ -916,6 +916,18 @@ function runRadarScan() {
 
   renderDishes(filtered);
 
+  const qrWithin1km = allDishes.filter(d => {
+    if (!d.lat || !d.lng) return false;
+    return calcHaversine(userCoords.lat, userCoords.lng, d.lat, d.lng) <= 1000;
+  });
+  const qrTextEl = document.getElementById('qrRadius1kmText');
+  if (qrTextEl) {
+    const names = qrWithin1km.map(d => d.name).join(', ');
+    qrTextEl.textContent =
+      `Trong bán kính 1km quanh "${originLabel}": có ${qrWithin1km.length} mã QR` +
+      (qrWithin1km.length > 0 ? ` (${names})` : '');
+  }
+
   if (radiusCircle) {
     mapInstance.fitBounds(radiusCircle.getBounds(), { padding: [30, 30] });
   }
@@ -1195,4 +1207,60 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
   };
+
+  const btnAddLoc = document.getElementById('btnAddNewLocation');
+  const addLocBox = document.getElementById('addLocationBox');
+  const btnSaveLoc = document.getElementById('btnSaveNewLocation');
+
+  if (btnAddLoc && addLocBox) {
+    btnAddLoc.onclick = () => {
+      const isHidden = addLocBox.style.display === 'none' || !addLocBox.style.display;
+      addLocBox.style.display = isHidden ? 'flex' : 'none';
+    };
+  }
+
+  if (mapInstance) {
+    mapInstance.on('click', (ev) => {
+      if (addLocBox && addLocBox.style.display === 'flex') {
+        const latInput = document.getElementById('newLocLat');
+        const lngInput = document.getElementById('newLocLng');
+        if (latInput) latInput.value = ev.latlng.lat.toFixed(6);
+        if (lngInput) lngInput.value = ev.latlng.lng.toFixed(6);
+      }
+    });
+  }
+
+  if (btnSaveLoc) {
+    btnSaveLoc.onclick = () => {
+      const nameInput = document.getElementById('newLocName');
+      const latInput = document.getElementById('newLocLat');
+      const lngInput = document.getElementById('newLocLng');
+      const origSel = document.getElementById('cOriginSelect');
+      const radSel = document.getElementById('cRadiusSelect');
+
+      const name = (nameInput?.value || '').trim() || 'Địa điểm mới';
+      const lat = parseFloat(String(latInput?.value || '').replace(',', '.'));
+      const lng = parseFloat(String(lngInput?.value || '').replace(',', '.'));
+
+      if (isNaN(lat) || isNaN(lng)) {
+        alert('Vui lòng nhập tọa độ Lat và Lng hợp lệ!');
+        return;
+      }
+
+      if (origSel) {
+        const opt = document.createElement('option');
+        opt.value = `${lat},${lng}`;
+        opt.textContent = name;
+        origSel.appendChild(opt);
+        origSel.value = opt.value;
+      }
+      if (radSel) {
+        radSel.value = '1000';
+      }
+      updateUserMarker(lat, lng, name);
+      runRadarScan();
+      if (addLocBox) addLocBox.style.display = 'none';
+      if (nameInput) nameInput.value = '';
+    };
+  }
 });

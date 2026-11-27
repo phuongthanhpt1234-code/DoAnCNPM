@@ -19,7 +19,6 @@
 
   <header class="top-header">
     <div class="brand-wrap">
-      
       <div>
         <h1 class="brand-title">THEO DẤU VỊ HỘI</h1>
         <p class="brand-subtitle">Khám Phá & Chỉ Đường GPS Quán Ăn Hội An</p>
@@ -35,7 +34,7 @@
     <section class="controls-card">
       <div class="map-lang-bar">
         <div class="map-lang-title" id="mapLangTitle">
-           Ngôn ngữ bản đồ / Language:
+          Ngôn ngữ bản đồ / Language:
         </div>
         <div class="map-lang-pills" id="mapLangPills">
           <button type="button" class="map-lang-pill active" data-lang="vi" onclick="setMapLanguage('vi')">VI Tiếng Việt</button>
@@ -57,6 +56,7 @@
             <option value="15.8788,108.3325">Chợ Hội An (Trần Phú)</option>
             <option value="15.8762,108.3294">Bến thuyền Bạch Đằng</option>
             <option value="15.9083,108.3364">Bãi biển An Bàng</option>
+            <option value="15.8779,108.3282">Quảng trường Sông Hoài (Địa điểm mới)</option>
           </select>
         </div>
 
@@ -93,31 +93,39 @@
 
       <div class="travel-modes-bar" id="travelModesBar">
         <span class="travel-modes-label">
-           Phương tiện chỉ đường:
+          Phương tiện chỉ đường:
         </span>
         <div class="travel-modes-group">
           <button type="button" class="travel-mode-btn active" data-mode="walking" id="modeBtnWalking">
-            
             <span>Đường bộ (Đi bộ)</span>
             <span class="mode-speed">~4.5 km/h</span>
           </button>
           <button type="button" class="travel-mode-btn" data-mode="motorbike" id="modeBtnMotorbike">
-            
             <span>Đường xe máy</span>
             <span class="mode-speed">~25 km/h</span>
           </button>
           <button type="button" class="travel-mode-btn" data-mode="driving" id="modeBtnDriving">
-            
             <span>Đường ô tô</span>
             <span class="mode-speed">~35 km/h</span>
           </button>
         </div>
       </div>
 
+      <div id="qrRadius1kmBanner" style="margin-top:10px; padding:10px 14px; border-radius:10px; background:#fef2f2; border:1px solid #fecaca; color:#8b1d24; font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <span id="qrRadius1kmText">Trong bán kính 1km: đang đếm số mã QR...</span>
+        <button type="button" id="btnAddNewLocation" class="btn btn-primary" style="padding:6px 12px; font-size:12px;">+ Thêm địa điểm mới</button>
+      </div>
+
+      <div id="addLocationBox" style="display:none; margin-top:8px; padding:10px 12px; border-radius:10px; background:#fffbeb; border:1px solid #fde68a; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input id="newLocName" type="text" class="form-control" placeholder="Tên địa điểm mới (VD: Phố đèn lồng)" style="flex:2; min-width:160px; padding:6px 10px; font-size:13px;" />
+        <input id="newLocLat" type="number" step="0.0001" class="form-control" value="15.8775" placeholder="Vĩ độ (Lat)" style="flex:1; min-width:100px; padding:6px 10px; font-size:13px;" />
+        <input id="newLocLng" type="number" step="0.0001" class="form-control" value="108.3280" placeholder="Kinh độ (Lng)" style="flex:1; min-width:100px; padding:6px 10px; font-size:13px;" />
+        <button type="button" id="btnSaveNewLocation" class="btn btn-primary" style="padding:6px 14px; font-size:12px;">Lưu & Đếm QR (1km)</button>
+      </div>
+
       <div id="gpsNoticeBanner" class="gps-notice-banner" style="display: none;">
         <div class="gps-notice-content">
-          <span class="gps-notice-icon" id="gpsNoticeIcon"></span>
-          <span class="gps-notice-msg" id="gpsNoticeMsg">Ứng dụng không có quyền định vị. Vui lòng cấp quyền truy cập vị trí trong cài đặt trình duyệt.</span>
+          <span class="gps-notice-icon" id="gpsNoticeIcon"></span><span class="gps-notice-msg" id="gpsNoticeMsg">Ứng dụng không có quyền định vị. Vui lòng cấp quyền truy cập vị trí trong cài đặt trình duyệt.</span>
         </div>
         <button type="button" class="gps-notice-close" onclick="document.getElementById('gpsNoticeBanner').style.display='none'">✕</button>
       </div>
