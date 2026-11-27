@@ -819,12 +819,14 @@ async function loadStats() {
 
   const dailySum = s.daily.reduce((acc, d) => acc + (d.n || 0), 0);
   const dailyBadge = $("#dailyTotalBadge");
-  if (dailyBadge) dailyBadge.textContent = `${dailySum} LƯỢT / 7 NGÀY`;
+
+if (dailyBadge)
+  dailyBadge.textContent = `${dailySum} LƯỢT / 7 GIỜ`;
 
   const max = Math.max(1, ...s.daily.map((d) => d.n));
   $("#bars").innerHTML = s.daily
     .map((d) => {
-      const label = `${esc(d.day.slice(8))}/${esc(d.day.slice(5, 7))}`;
+      const label = esc(d.day.slice(11, 16));
       const pct =
         d.n > 0 ? Math.max(14, Math.round((d.n / max) * 92)) : 6;
       return `
@@ -2166,10 +2168,10 @@ function formatTooltipHtml(el) {
     return `
       <div class="chart-tooltip-header">
         
-        <span>Ngày ${esc(date)}</span>
+        <span>Khung giờ ${esc(date)}</span>
       </div>
       <div class="chart-tooltip-row">
-        <span>Mốc ngày:</span>
+        <span>Thời gian:</span>
         <span style="color:#94a3b8">${esc(day)}</span>
       </div>
       <div class="chart-tooltip-row">
