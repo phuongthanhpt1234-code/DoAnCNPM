@@ -29,11 +29,6 @@ export interface TopDishStat {
   check_ins: number;
 }
 
-function getDayString(daysAgo: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - daysAgo);
-  return d.toISOString().slice(0, 10);
-}
 
 const INITIAL_CHECKINS: CheckInItem[] = [
   { id: 101, device_id: 'dev_user_01', dish_id: 6, dish_name: 'Bánh Mì Phượng', note: 'Check-in món Bánh Mì Phượng', created_at: new Date(Date.now() - 1000 * 60 * 18).toISOString() },
@@ -193,16 +188,34 @@ export const runtimeStore = {
     const baseCheckInCount = 87 + Math.max(0, checkinsStore.length - INITIAL_CHECKINS.length);
 
     // 7-day daily series
-    const dailyBaseCounts = [12, 15, 18, 10, 14, 16, 12];
-    const daily: DailyStat[] = [];
-    for (let i = 6; i >= 0; i--) {
-      const dayStr = getDayString(i);
-      const customAdded = checkinsStore.filter((c) => c.created_at.slice(0, 10) === dayStr && c.id >= 200).length;
-      daily.push({
-        day: dayStr,
-        n: dailyBaseCounts[6 - i] + customAdded,
-      });
-    }
+  // 7-hour check-in series
+const daily: DailyStat[] = [];
+
+const now = Date.now();
+const hourMs = 60 * 60 * 1000;
+const currentHour = Math.floor(now / hourMs) * hourMs;
+
+for (let i = 6; i >= 0; i--) {
+  const start = currentHour - i * hourMs;
+  const end = start + hourMs;
+
+  const hourStr = new Date(
+    start + 7 * hourMs
+  ).toISOString().slice(0, 16).replace('T', ' ');
+
+  const count = checkinsStore.filter((c) => {
+    const createdAt = new Date(c.created_at).getTime();
+
+    return createdAt >= start &&
+           createdAt < end &&
+           createdAt <= now;
+  }).length;
+
+  daily.push({
+    day: hourStr,
+    n: count,
+  });
+}
 
     const top: TopDishStat[] = dishes.map((d: any) => {
       const id = Number(d.id);
