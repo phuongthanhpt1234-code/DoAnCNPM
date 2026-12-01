@@ -21,6 +21,109 @@ import {
 } from "../../services/api";
 import { playSpeech, stopSpeech } from "../../services/speech";
 
+const DETAIL_TEXT: Record<
+  LangKey,
+  {
+    loading: string;
+    errorTitle: string;
+    missingId: string;
+    notFound: string;
+    loadFailed: string;
+    unavailable: string;
+    backToList: string;
+    voicePlaying: string;
+    voicePlay: string;
+    narrationTitle: string;
+    narrationUpdating: string;
+    directions: string;
+  }
+> = {
+  vi: {
+    loading: "Đang tải chi tiết món ăn...",
+    errorTitle: "Không tìm thấy món ăn",
+    missingId: "Không tìm thấy mã món ăn",
+    notFound: "Món ăn không tồn tại hoặc đã bị gỡ khỏi hệ thống",
+    loadFailed: "Không thể kết nối đến máy chủ để tải thông tin món",
+    unavailable: "Món ăn này không tồn tại trong hệ thống ẩm thực Hội An.",
+    backToList: "Quay lại danh sách",
+    voicePlaying: "Đang phát thuyết minh (Bấm để tạm dừng)",
+    voicePlay: "Phát thuyết minh giọng đọc",
+    narrationTitle: "Nội dung thuyết minh",
+    narrationUpdating: "Nội dung thuyết minh đang được cập nhật.",
+    directions: "Chỉ đường đến quán (Google Maps)",
+  },
+  en: {
+    loading: "Loading dish details...",
+    errorTitle: "Dish not found",
+    missingId: "Dish ID not found",
+    notFound: "This dish does not exist or has been removed from the system",
+    loadFailed: "Unable to connect to the server to load dish information",
+    unavailable: "This dish is not available in the Hoi An culinary system.",
+    backToList: "Back to the list",
+    voicePlaying: "Playing narration (Tap to pause)",
+    voicePlay: "Play narration",
+    narrationTitle: "Narration",
+    narrationUpdating: "The narration is being updated.",
+    directions: "Get directions to the restaurant (Google Maps)",
+  },
+  zh: {
+    loading: "正在加载菜品详情...",
+    errorTitle: "未找到菜品",
+    missingId: "未找到菜品编号",
+    notFound: "该菜品不存在或已从系统中移除",
+    loadFailed: "无法连接服务器以加载菜品信息",
+    unavailable: "会安美食系统中暂无此菜品。",
+    backToList: "返回列表",
+    voicePlaying: "正在播放讲解（点击暂停）",
+    voicePlay: "播放语音讲解",
+    narrationTitle: "语音讲解内容",
+    narrationUpdating: "语音讲解内容正在更新。",
+    directions: "前往餐馆（Google 地图）",
+  },
+  ko: {
+    loading: "음식 상세 정보를 불러오는 중...",
+    errorTitle: "음식을 찾을 수 없습니다",
+    missingId: "음식 ID를 찾을 수 없습니다",
+    notFound: "해당 음식이 존재하지 않거나 시스템에서 삭제되었습니다",
+    loadFailed: "음식 정보를 불러오기 위해 서버에 연결할 수 없습니다",
+    unavailable: "호이안 음식 시스템에서 이 음식을 찾을 수 없습니다.",
+    backToList: "목록으로 돌아가기",
+    voicePlaying: "해설 재생 중 (누르면 일시정지)",
+    voicePlay: "음성 해설 재생",
+    narrationTitle: "음성 해설 내용",
+    narrationUpdating: "음성 해설 내용을 업데이트하고 있습니다.",
+    directions: "식당까지 길 안내 (Google 지도)",
+  },
+  ja: {
+    loading: "料理の詳細を読み込んでいます...",
+    errorTitle: "料理が見つかりません",
+    missingId: "料理IDが見つかりません",
+    notFound: "この料理は存在しないか、システムから削除されています",
+    loadFailed: "料理情報を読み込むためのサーバーに接続できません",
+    unavailable: "この料理はホイアンのグルメシステムに登録されていません。",
+    backToList: "一覧に戻る",
+    voicePlaying: "音声ガイドを再生中（タップして一時停止）",
+    voicePlay: "音声ガイドを再生",
+    narrationTitle: "音声ガイドの内容",
+    narrationUpdating: "音声ガイドの内容を更新中です。",
+    directions: "お店への行き方（Google マップ）",
+  },
+  ru: {
+    loading: "Загрузка информации о блюде...",
+    errorTitle: "Блюдо не найдено",
+    missingId: "Не указан идентификатор блюда",
+    notFound: "Блюдо не существует или было удалено из системы",
+    loadFailed: "Не удалось подключиться к серверу для загрузки информации о блюде",
+    unavailable: "Это блюдо отсутствует в гастрономической системе Хойана.",
+    backToList: "Вернуться к списку",
+    voicePlaying: "Аудиогид воспроизводится (нажмите, чтобы приостановить)",
+    voicePlay: "Воспроизвести аудиогид",
+    narrationTitle: "Описание блюда",
+    narrationUpdating: "Описание блюда обновляется.",
+    directions: "Построить маршрут до ресторана (Google Карты)",
+  },
+};
+
 export default function DishDetailScreen() {
   const router = useRouter();
   const { id, lang: paramLang } = useLocalSearchParams<{
@@ -51,7 +154,7 @@ export default function DishDetailScreen() {
     if (!id) {
       Promise.resolve().then(() => {
         if (!cancelled) {
-          setError("Không tìm thấy mã món ăn");
+          setError("missingId");
           setLoading(false);
         }
       });
@@ -62,13 +165,14 @@ export default function DishDetailScreen() {
       .then((row) => {
         if (cancelled) return;
         if (!row || !row.id) {
-          setError("Món ăn không tồn tại hoặc đã bị gỡ khỏi hệ thống");
+          setError("notFound");
           setDish(null);
           return;
         }
 
+        const localDish = DISHES.find((d) => String(d.id) === String(row.id));
         const fallbackImg =
-          DISHES.find((d) => String(d.id) === String(row.id))?.img ||
+          localDish?.img ||
           "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&q=80&w=800";
 
         let rawImg = (row.image_url || "").trim();
@@ -86,6 +190,7 @@ export default function DishDetailScreen() {
           zh: row.name_i18n?.zh || row.name || "",
           ko: row.name_i18n?.ko || row.name || "",
           ja: row.name_i18n?.ja || row.name || "",
+          ru: row.name_i18n?.ru || localDish?.name.ru || row.name || "",
         };
 
         const rowDescObj: Record<LangKey, string> = {
@@ -94,6 +199,7 @@ export default function DishDetailScreen() {
           zh: row.desc_i18n?.zh || row.description || "",
           ko: row.desc_i18n?.ko || row.description || "",
           ja: row.desc_i18n?.ja || row.description || "",
+          ru: row.desc_i18n?.ru || localDish?.desc.ru || row.description || "",
         };
 
         setDish({
@@ -117,7 +223,7 @@ export default function DishDetailScreen() {
           setError(
             err instanceof Error
               ? err.message
-              : "Không thể kết nối đến máy chủ để tải thông tin món",
+              : "loadFailed",
           );
         }
       })
@@ -152,11 +258,13 @@ export default function DishDetailScreen() {
     );
   };
 
+  const ui = DETAIL_TEXT[lang];
+
   if (loading) {
     return (
       <View style={styles.centerContainer}>
         <ActivityIndicator size="large" color="#e9c26b" />
-        <Text style={styles.loadingText}>Đang tải chi tiết món ăn...</Text>
+        <Text style={styles.loadingText}>{ui.loading}</Text>
       </View>
     );
   }
@@ -165,16 +273,22 @@ export default function DishDetailScreen() {
     return (
       <View style={styles.centerContainer}>
         <Ionicons name="alert-circle-outline" size={64} color="#ef4444" />
-        <Text style={styles.errorTitle}>Không tìm thấy món ăn</Text>
+        <Text style={styles.errorTitle}>{ui.errorTitle}</Text>
         <Text style={styles.errorSub}>
-          {error || "Món ăn này không tồn tại trong hệ thống ẩm thực Hội An."}
+          {error === "missingId"
+            ? ui.missingId
+            : error === "notFound"
+              ? ui.notFound
+              : error === "loadFailed"
+                ? ui.loadFailed
+                : error || ui.unavailable}
         </Text>
         <TouchableOpacity
           style={styles.backActionBtn}
           onPress={() => router.back()}
         >
           <Ionicons name="arrow-back" size={18} color="#090505" />
-          <Text style={styles.backActionText}>Quay lại danh sách</Text>
+          <Text style={styles.backActionText}>{ui.backToList}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -248,24 +362,24 @@ export default function DishDetailScreen() {
           />
           <Text style={styles.voiceBtnText}>
             {isSpeaking
-              ? "Đang phát thuyết minh (Bấm để tạm dừng)"
-              : `Phát thuyết minh giọng đọc (${LANGS[lang].label})`}
+              ? ui.voicePlaying
+              : `${ui.voicePlay} (${LANGS[lang].label})`}
           </Text>
         </TouchableOpacity>
 
         <View style={styles.card}>
           <Text style={styles.sectionHeader}>
-            Nội dung thuyết minh ({LANGS[lang].label})
+            {ui.narrationTitle} ({LANGS[lang].label})
           </Text>
           <Text style={styles.desc}>
-            {currentDesc || "Nội dung thuyết minh đang được cập nhật."}
+            {currentDesc || ui.narrationUpdating}
           </Text>
         </View>
 
         <TouchableOpacity style={styles.mapBtn} onPress={openGoogleMaps}>
           <Ionicons name="navigate" size={18} color="#090505" />
           <Text style={styles.mapBtnText}>
-            Chỉ đường đến quán (Google Maps)
+            {ui.directions}
           </Text>
         </TouchableOpacity>
       </View>

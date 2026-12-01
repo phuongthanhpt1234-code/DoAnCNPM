@@ -7,18 +7,29 @@ import { ah } from '../../middlewares/error';
 import { requireAdminAuth } from '../../middlewares/auth';
 import { broadcastDishUpdate } from '../presence/presence.routes';
 import { findHoiAnPreset } from './hoiAnPresets';
-import { HOI_AN_DISHES_PRESETS } from '../../data/hoiAnDishesData';
 
 const r = Router();
 
-export const SUPPORTED_LANGS = ['vi', 'en', 'zh', 'ko', 'ja'] as const;
+export const SUPPORTED_LANGS = [
+  'vi',
+  'en',
+  'zh',
+  'ko',
+  'ja',
+  'ru',
+] as const;
+
 export type SupportedLang = (typeof SUPPORTED_LANGS)[number];
 
-const LANG_TARGET_MAP: Record<Exclude<SupportedLang, 'vi'>, string> = {
+const LANG_TARGET_MAP: Record<
+  Exclude<SupportedLang, 'vi'>,
+  string
+> = {
   en: 'en',
   zh: 'zh-CN',
   ko: 'ko',
   ja: 'ja',
+  ru: 'ru',
 };
 
 const CULINARY_GLOSSARY: Array<{
@@ -32,6 +43,7 @@ const CULINARY_GLOSSARY: Array<{
       zh: '霸礼高楼面馆 (Cao Lầu Bá Lễ)',
       ko: '바레 까오러우 전문점 (Cao Lầu Bá Lễ)',
       ja: 'バーレー・カオラウ専門店 (Cao Lầu Bá Lễ)',
+      ru: 'Лапша каолау Ба Ле',
     },
   },
   {
@@ -41,6 +53,7 @@ const CULINARY_GLOSSARY: Array<{
       zh: '会安Phượng法棍三明治 (Bánh Mì Phượng)',
       ko: '반미 프엉 (Bánh Mì Phượng)',
       ja: 'バインミー・フオン (Bánh Mì Phượng)',
+      ru: 'Баньми Фыонг',
     },
   },
   {
@@ -50,6 +63,7 @@ const CULINARY_GLOSSARY: Array<{
       zh: '会安Bà Buội鸡饭 (Cơm Gà Bà Buội)',
       ko: '바부오이 호이안 치킨라이스 (Cơm Gà Bà Buội)',
       ja: 'バーブオイ・ホイアンチキンライス (Cơm Gà Bà Buội)',
+      ru: 'Куриный рис Ба Буой в Хойане',
     },
   },
   {
@@ -59,6 +73,7 @@ const CULINARY_GLOSSARY: Array<{
       zh: '会安Mót草本凉茶',
       ko: '호이안 못(Mót) 전통 허브티',
       ja: 'ホイアン名物モット（Mót）伝統ハーブティー',
+      ru: 'Традиционный травяной чай Мот из Хойана',
     },
   },
   {
@@ -68,6 +83,7 @@ const CULINARY_GLOSSARY: Array<{
       zh: '会安Mót草本凉茶',
       ko: '호이안 못(Mót) 전통 허브티',
       ja: 'ホイアン名物モット（Mót）伝統ハーブティー',
+      ru: 'Традиционный травяной чай Мот из Хойана',
     },
   },
   {
@@ -77,6 +93,7 @@ const CULINARY_GLOSSARY: Array<{
       zh: '会安白玫瑰虾饺 (Bánh Bao Bánh Vạc)',
       ko: '화이트 로즈 만두 (Bánh Bao Bánh Vạc)',
       ja: 'ホワイトローズ蒸し餃子 (Bánh Bao Bánh Vạc)',
+      ru: 'Пельмени «Белая роза» (бань бао бань вак)',
     },
   },
   {
@@ -86,6 +103,7 @@ const CULINARY_GLOSSARY: Array<{
       zh: '会安白玫瑰虾饺',
       ko: '화이트 로즈 새우 만두 (반박)',
       ja: 'ホワイトローズ（米粉の蒸し餃子）',
+      ru: 'Креветочные пельмени «Белая роза»',
     },
   },
   {
@@ -95,6 +113,7 @@ const CULINARY_GLOSSARY: Array<{
       zh: '广南姜黄面 (Mì Quảng)',
       ko: '미꽝 강황 국수 (Mì Quảng)',
       ja: 'ミークアン（広南風ターメリック麺）',
+      ru: 'Лапша ми куанг с куркумой',
     },
   },
   {
@@ -104,6 +123,7 @@ const CULINARY_GLOSSARY: Array<{
       zh: '会安炸云吞 (Hoành Thánh)',
       ko: '호이안 프라이드 완탄 (Hoành Thánh)',
       ja: 'ホイアン風揚げワンタン (Hoành Thánh)',
+      ru: 'Жареные вонтоны по-хойански',
     },
   },
   {
@@ -113,6 +133,7 @@ const CULINARY_GLOSSARY: Array<{
       zh: '会安传统高楼面 (Cao Lầu)',
       ko: '호이안 전통 까오러우 (Cao Lầu)',
       ja: 'ホイアン伝統カオラウ（伊勢うどん風麺）',
+      ru: 'Традиционная лапша каолау из Хойана',
     },
   },
   {
@@ -122,6 +143,7 @@ const CULINARY_GLOSSARY: Array<{
       zh: '广南风味鲜虾脆煎饼 (Bánh Xèo)',
       ko: '꽝남식 바삭한 새우 반쎄오',
       ja: 'クアンナム風パリパリお好み焼き（バインセオ）',
+      ru: 'Хрустящий блин баньсео по-кваннамски',
     },
   },
 ];
@@ -232,8 +254,9 @@ export async function autoTranslateFromVi(
 
   const preset = findHoiAnPreset(clean);
   if (preset) {
-    if (clean.length < 60 && preset.name[targetLang]) {
-      return preset.name[targetLang];
+    const presetName = getPresetTranslation(preset, 'name', targetLang);
+    if (clean.length < 60 && presetName) {
+      return presetName;
     }
   }
 
@@ -284,6 +307,7 @@ const dishSchema = z.object({
       zh: transItemSchema.optional(),
       ko: transItemSchema.optional(),
       ja: transItemSchema.optional(),
+      ru: transItemSchema.optional(),
     })
     .optional(),
 });
@@ -312,6 +336,17 @@ const DISH_SELECT_SQL = `
 
 const nfc = (s: string | null | undefined): string => (s ? s.normalize('NFC') : '');
 
+function getPresetTranslation(
+  preset: ReturnType<typeof findHoiAnPreset> | null | undefined,
+  field: 'name' | 'description',
+  lang: SupportedLang,
+): string | undefined {
+  const values = preset?.[field] as
+    | Partial<Record<SupportedLang, string>>
+    | undefined;
+  return values?.[lang];
+}
+
 function formatDishRow(row: any, requestedLang?: string) {
   const rawTrans = row.translations || {};
   const rowName = nfc(row.name);
@@ -323,7 +358,8 @@ function formatDishRow(row: any, requestedLang?: string) {
     en: nfc(rawTrans.en?.name) || preset?.name.en || rowName,
     zh: nfc(rawTrans.zh?.name) || preset?.name.zh || rowName,
     ko: nfc(rawTrans.ko?.name) || preset?.name.ko || rowName,
-    ja: nfc(rawTrans.ja?.name) || preset?.name.ja || rowName,
+    ja: nfc(rawTrans.ja?.name) || getPresetTranslation(preset, 'name', 'ja') || rowName,
+    ru: nfc(rawTrans.ru?.name) || getPresetTranslation(preset, 'name', 'ru') || rowName,
   };
 
   const desc_i18n: Record<SupportedLang, string> = {
@@ -331,7 +367,8 @@ function formatDishRow(row: any, requestedLang?: string) {
     en: nfc(rawTrans.en?.description) || preset?.description.en || rowDesc,
     zh: nfc(rawTrans.zh?.description) || preset?.description.zh || rowDesc,
     ko: nfc(rawTrans.ko?.description) || preset?.description.ko || rowDesc,
-    ja: nfc(rawTrans.ja?.description) || preset?.description.ja || rowDesc,
+    ja: nfc(rawTrans.ja?.description) || getPresetTranslation(preset, 'description', 'ja') || rowDesc,
+    ru: nfc(rawTrans.ru?.description) || getPresetTranslation(preset, 'description', 'ru') || rowDesc,
   };
 
   const lang: SupportedLang =
@@ -366,6 +403,7 @@ function formatDishRow(row: any, requestedLang?: string) {
       zh: { name: name_i18n.zh, description: desc_i18n.zh },
       ko: { name: name_i18n.ko, description: desc_i18n.ko },
       ja: { name: name_i18n.ja, description: desc_i18n.ja },
+      ru: { name: name_i18n.ru, description: desc_i18n.ru },
     },
   };
 }
@@ -386,9 +424,10 @@ async function upsertTranslations(
     zh: { name: baseViName, description: baseViDesc },
     ko: { name: baseViName, description: baseViDesc },
     ja: { name: baseViName, description: baseViDesc },
+    ru: { name: baseViName, description: baseViDesc },
   };
 
-  const otherLangs: Exclude<SupportedLang, 'vi'>[] = ['en', 'zh', 'ko', 'ja'];
+  const otherLangs: Exclude<SupportedLang, 'vi'>[] = ['en', 'zh', 'ko', 'ja', 'ru'];
   const needsBackgroundTranslation: Exclude<SupportedLang, 'vi'>[] = [];
 
   for (const lang of otherLangs) {
@@ -398,8 +437,8 @@ async function upsertTranslations(
     const hasCustomName = Boolean(providedName && providedName !== baseViName);
     const hasCustomDesc = Boolean(providedDesc && providedDesc !== baseViDesc);
 
-    const presetName = preset?.name[lang];
-    const presetDesc = preset?.description[lang];
+    const presetName = getPresetTranslation(preset, 'name', lang);
+    const presetDesc = getPresetTranslation(preset, 'description', lang);
 
     const finalName = hasCustomName ? providedName! : (presetName || baseViName);
     const finalDesc = hasCustomDesc ? providedDesc! : (presetDesc || baseViDesc);
@@ -464,7 +503,6 @@ async function upsertTranslations(
     });
   }
 }
-
 
 
 function loadFallbackDishes(): any[] {
@@ -544,7 +582,7 @@ export async function ensureAllDishesSynced() {
     await pool.query(
       `SELECT setval(pg_get_serial_sequence('dishes', 'id'), COALESCE((SELECT MAX(id) FROM dishes), 1))`
     );
-    await pool.query('DELETE FROM dishes WHERE id NOT IN (4, 6, 7, 8, 9, 11)');
+    // Không xóa các món khác khi khởi động; chỉ đồng bộ các món fallback ở trên.
 
     console.log('Đã đồng bộ dữ liệu món ăn vào database.');
     await syncFeDishesDataJson();
@@ -574,7 +612,7 @@ export async function syncDishTranslations() {
       const transMap = new Map<string, { name: string; description: string | null }>();
       translations.forEach((t) => transMap.set(t.lang, t));
 
-      const targetLangs: Exclude<SupportedLang, 'vi'>[] = ['en', 'zh', 'ko', 'ja'];
+      const targetLangs: Exclude<SupportedLang, 'vi'>[] = ['en', 'zh', 'ko', 'ja', 'ru'];
 
       for (const lang of targetLangs) {
         const current = transMap.get(lang);
@@ -587,11 +625,11 @@ export async function syncDishTranslations() {
 
         if (isNameMissingOrVi || isDescMissingOrVi) {
           const finalName =
-            preset?.name?.[lang] ||
+            getPresetTranslation(preset, 'name', lang) ||
             (await autoTranslateFromVi(dish.name, lang)) ||
             dish.name;
           const finalDesc =
-            preset?.description?.[lang] ||
+            getPresetTranslation(preset, 'description', lang) ||
             (dish.description ? await autoTranslateFromVi(dish.description, lang) : null) ||
             dish.description;
 

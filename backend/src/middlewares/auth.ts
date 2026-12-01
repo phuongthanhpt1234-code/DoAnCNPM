@@ -35,7 +35,10 @@ export function comparePassword(password: string, stored: string): boolean {
     const verifyHash = crypto
       .pbkdf2Sync(password, salt, iterations, KEY_LEN, digest)
       .toString("hex");
-    return crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(verifyHash));
+    const storedBuffer = Buffer.from(hash, "hex");
+    const verifyBuffer = Buffer.from(verifyHash, "hex");
+    if (storedBuffer.length !== verifyBuffer.length) return false;
+    return crypto.timingSafeEqual(storedBuffer, verifyBuffer);
   }
 
   const parts = stored.split(":");
@@ -44,7 +47,10 @@ export function comparePassword(password: string, stored: string): boolean {
     const verifyHash = crypto
       .pbkdf2Sync(password, salt, 1000, KEY_LEN, "sha256")
       .toString("hex");
-    return crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(verifyHash));
+    const storedBuffer = Buffer.from(hash, "hex");
+    const verifyBuffer = Buffer.from(verifyHash, "hex");
+    if (storedBuffer.length !== verifyBuffer.length) return false;
+    return crypto.timingSafeEqual(storedBuffer, verifyBuffer);
   }
 
   return false;
@@ -55,7 +61,7 @@ export function needsRehash(stored: string): boolean {
   const parts = stored.split(":");
   if (parts.length !== 5) return true;
   const iterations = parseInt(parts[2], 10);
-  return iterations < CURRENT_ITERATIONS;
+  return !iterations || iterations < CURRENT_ITERATIONS;
 }
 
 export async function ensureDefaultAdminUser() {
@@ -68,14 +74,53 @@ export async function ensureDefaultAdminUser() {
         role VARCHAR(50) NOT NULL DEFAULT 'admin',
         full_name TEXT,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+
+    // Favorites hiện dùng device_id + dish_id; không có cột user_id.
+    // Không xóa khóa chính và không thay đổi các bản ghi hiện có.
+    try {
+      const columnsResult = await pool.query<{ column_name: string }>(`
+        SELECT column_name
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'favorites'
+      `);
+      const favoriteColumns = new Set(
+        columnsResult.rows.map((row) => row.column_name)
       );
 
-      -- Đảm bảo bảng favorites hỗ trợ device_id không cần đăng nhập
-      ALTER TABLE favorites DROP CONSTRAINT IF EXISTS favorites_pkey;
-      ALTER TABLE favorites ADD COLUMN IF NOT EXISTS device_id VARCHAR(100);
-      ALTER TABLE favorites ALTER COLUMN user_id DROP NOT NULL;
-      CREATE UNIQUE INDEX IF NOT EXISTS idx_favorites_device_dish ON favorites (device_id, dish_id);
-    `);
+      if (favoriteColumns.has("device_id") && favoriteColumns.has("dish_id")) {
+        const duplicateResult = await pool.query(`
+          SELECT 1
+          FROM public.favorites
+          WHERE device_id IS NOT NULL AND dish_id IS NOT NULL
+          GROUP BY device_id, dish_id
+          HAVING COUNT(*) > 1
+          LIMIT 1
+        `);
+
+        if (duplicateResult.rowCount === 0) {
+          await pool.query(`
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_favorites_device_dish
+            ON public.favorites (device_id, dish_id)
+          `);
+        } else {
+          console.warn(
+            "[AUTH] Không tạo unique index favorites vì đã có cặp device_id/dish_id trùng. Không xóa dữ liệu hiện có."
+          );
+        }
+      } else {
+        console.warn(
+          "[AUTH] Bỏ qua index favorites vì thiếu cột device_id hoặc dish_id."
+        );
+      }
+    } catch (favoritesError: any) {
+      console.warn(
+        "[AUTH] Không thể kiểm tra/tạo index favorites:",
+        favoritesError?.message || favoritesError
+      );
+    }
 
     const defaultUser = (process.env.ADMIN_USERNAME || "admin").trim();
     const defaultPass = (process.env.ADMIN_PASSWORD || "admin123").trim();
@@ -87,7 +132,9 @@ export async function ensureDefaultAdminUser() {
        ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash`,
       [defaultUser, hashed]
     );
-    console.log(`[AUTH] Khởi tạo/đồng bộ mật khẩu tài khoản quản trị mặc định: ${defaultUser}`);
+    console.log(
+      `[AUTH] Khởi tạo/đồng bộ mật khẩu tài khoản quản trị mặc định: ${defaultUser}`
+    );
   } catch (err: any) {
     console.warn("[AUTH] Bỏ qua khởi tạo DB user:", err.message);
   }
@@ -97,7 +144,8 @@ export function generateAdminToken(username: string, role = "admin"): string {
   const payload = {
     username,
     role,
-    exp: Date.now() + 7 * 24 * 60 * 60 * 1000,  };
+    exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
+  };
   const b64Payload = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const signature = crypto
     .createHmac("sha256", SECRET)

@@ -67,4 +67,17 @@ export const activityHistoryText = {
     page: "ページ",
     remove: "お気に入りを解除",
   },
+  ru: {
+    favorite: "Избранное",
+    checkins: "Отметки о посещении",
+    emptyFavorite: "Вы ещё не добавили ни одного блюда в избранное.",
+    emptyCheckins: "У вас пока нет отметок о посещении блюд.",
+    loadError: "Не удалось загрузить историю.",
+    removeError: "Не удалось удалить блюдо из избранного.",
+    retry: "Повторить",
+    previous: "Назад",
+    next: "Далее",
+    page: "Страница",
+    remove: "Удалить из избранного",
+  },
 } satisfies Record<LangKey, Record<string, string>>;

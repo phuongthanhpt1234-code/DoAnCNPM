@@ -310,6 +310,7 @@ export default function HomeScreen() {
               zh: getLocalizedName("zh"),
               ko: getLocalizedName("ko"),
               ja: getLocalizedName("ja"),
+              ru: getLocalizedName("ru"),
             };
 
             const mergedDesc: Record<LangKey, string> = {
@@ -318,6 +319,7 @@ export default function HomeScreen() {
               zh: getLocalizedDesc("zh"),
               ko: getLocalizedDesc("ko"),
               ja: getLocalizedDesc("ja"),
+              ru: getLocalizedDesc("ru"),
             };
 
             const mergedTag: Record<LangKey, string> = {
@@ -326,6 +328,7 @@ export default function HomeScreen() {
               zh: localDish?.translations?.zh?.tag || "",
               ko: localDish?.translations?.ko?.tag || "",
               ja: localDish?.translations?.ja?.tag || "",
+              ru: localDish?.translations?.ru?.tag || "",
             };
 
             const defaultCatImg =
@@ -595,6 +598,9 @@ export default function HomeScreen() {
       : translateNoteInstant(noteSource);
 
   const ui = PAGE_UI[lang] || PAGE_UI.vi;
+  const activityText =
+    activityHistoryText[lang as keyof typeof activityHistoryText] ??
+    activityHistoryText.en;
 
   useEffect(() => {
     const cleanup = startPresenceSession(() => lang);
@@ -911,14 +917,14 @@ export default function HomeScreen() {
               [
                 "favorites",
                 favoritedDishIds.length > 0
-                  ? `${activityHistoryText[lang].favorite} (${favoritedDishIds.length})`
-                  : activityHistoryText[lang].favorite,
+                  ? `${activityText.favorite} (${favoritedDishIds.length})`
+                  : activityText.favorite,
               ],
               [
                 "checkins",
                 checkedDishIds.length > 0
-                  ? `${activityHistoryText[lang].checkins} (${checkedDishIds.length})`
-                  : activityHistoryText[lang].checkins,
+                  ? `${activityText.checkins} (${checkedDishIds.length})`
+                  : activityText.checkins,
               ],
             ] as const
           ).map(([value, label]) => {
@@ -1037,8 +1043,8 @@ export default function HomeScreen() {
               />
               <Text style={styles.emptyActivityText}>
                 {activityFilter === "favorites"
-                  ? activityHistoryText[lang].emptyFavorite
-                  : activityHistoryText[lang].emptyCheckins}
+                  ? activityText.emptyFavorite
+                  : activityText.emptyCheckins}
               </Text>
             </View>
           ) : null
